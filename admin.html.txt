@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1000px;
+    margin: 40px auto;
+    background: #fff;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  }
+
+  h1 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 30px;
+  }
+
+  .user-card {
+    background: #f1f1f1;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .user-info {
+    flex: 1;
+  }
+
+  .user-info p {
+    margin: 5px 0;
+    font-size: 16px;
+  }
+
+  .buttons button {
+    margin: 0 5px;
+    padding: 8px 15px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+    color: white;
+  }
+
+  .btn-add { background: #28a745; }
+  .btn-sub { background: #dc3545; }
+  .btn-zero { background: #6c757d; }
+  .btn-approve { background: #007bff; }
+  .btn-reject { background: #ff9800; }
+
+  .btn-add:hover { opacity: 0.85; }
+  .btn-sub:hover { opacity: 0.85; }
+  .btn-zero:hover { opacity: 0.85; }
+  .btn-approve:hover { opacity: 0.85; }
+  .btn-reject:hover { opacity: 0.85; }
+
+  .percent-area {
+    margin: 30px 0;
+    text-align: center;
+  }
+
+  .percent-area input {
+    width: 100px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+  }
+
+  .percent-area button {
+    padding: 8px 20px;
+    border-radius: 8px;
+    border: none;
+    background: #007bff;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+    margin-left: 10px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Admin Dashboard</h1>
+
+  <div class="percent-area">
+    <input type="number" id="percent" placeholder="Enter %" step="1">
+    <button onclick="applyPercent()">Apply %</button>
+  </div>
+
+  <div id="users-container">
+    <!-- User cards will be dynamically inserted here -->
+  </div>
+</div>
+
+<script>
+let users = ["user1", "user2", "user3"];
+
+// Initialize balances if not present
+if(!localStorage.getItem("userBalances")){
+  const initBalances = {user1:300,user2:200,user3:500};
+  localStorage.setItem("userBalances", JSON.stringify(initBalances));
+}
+
+if(!localStorage.getItem("pendingRequests")){
+  const pending = {user1:0,user2:0,user3:0};
+  localStorage.setItem("pendingRequests", JSON.stringify(pending));
+}
+
+// Render all user cards
+function renderUsers() {
+  const container = document.getElementById("users-container");
+  container.innerHTML = "";
+  const balances = JSON.parse(localStorage.getItem("userBalances"));
+  const pending = JSON.parse(localStorage.getItem("pendingRequests"));
+
+  users.forEach(user => {
+    const card = document.createElement("div");
+    card.className = "user-card";
+    card.innerHTML = `
+      <div class="user-info">
+        <p><strong>${user}</strong></p>
+        <p>Balance: $${balances[user].toFixed(2)}</p>
+        <p>Pending: $${pending[user].toFixed(2)}</p>
+      </div>
+      <div class="buttons">
+        <button class="btn-add" onclick="modifyBalance('${user}','add')">Add</button>
+        <button class="btn-sub" onclick="modifyBalance('${user}','sub')">Subtract</button>
+        <button class="btn-zero" onclick="modifyBalance('${user}','zero')">Zero</button>
+        <button class="btn-approve" onclick="approveRequest('${user}')">Approve</button>
+        <button class="btn-reject" onclick="rejectRequest('${user}')">Reject</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// Add/Subtract/Zero balances
+function modifyBalance(user, action){
+  const balances = JSON.parse(localStorage.getItem("userBalances"));
+  let amount = parseFloat(prompt("Enter amount:"));
+  if(isNaN(amount) || amount < 0) return;
+
+  if(action === "add") balances[user] += amount;
+  if(action === "sub") balances[user] -= amount;
+  if(action === "sub" && balances[user] < 0) balances[user] = 0;
+  if(action === "zero") balances[user] = 0;
+
+  localStorage.setItem("userBalances", JSON.stringify(balances));
+  renderUsers();
+}
+
+// Approve pending requests
+function approveRequest(user){
+  const balances = JSON.parse(localStorage.getItem("userBalances"));
+  const pending = JSON.parse(localStorage.getItem("pendingRequests"));
+
+  balances[user] += pending[user];
+  pending[user] = 0;
+
+  localStorage.setItem("userBalances", JSON.stringify(balances));
+  localStorage.setItem("pendingRequests", JSON.stringify(pending));
+  renderUsers();
+}
+
+// Reject pending requests
+function rejectRequest(user){
+  const pending = JSON.parse(localStorage.getItem("pendingRequests"));
+  pending[user] = 0;
+  localStorage.setItem("pendingRequests", JSON.stringify(pending));
+  renderUsers();
+}
+
+// Apply percentage change to all users
+function applyPercent(){
+  const percent = parseFloat(document.getElementById("percent").value);
+  if(isNaN(percent)) return;
+  const balances = JSON.parse(localStorage.getItem("userBalances"));
+  users.forEach(user => {
+    balances[user] += balances[user] * (percent/100);
+  });
+  localStorage.setItem("userBalances", JSON.stringify(balances));
+  renderUsers();
+}
+
+// Initial render
+renderUsers();
+</script>
+  
+</body>
+</html>
